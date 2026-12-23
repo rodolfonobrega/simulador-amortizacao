@@ -1,6 +1,10 @@
 # 🏦 Simulador de Amortização Antecipada (CAIXA / SFH)
 
+![Simulador de Amortização Antecipada](docs/img/hero.png)
+
 Este é um simulador que desenvolvi para analisar e decidir qual é a melhor estratégia financeira para o meu financiamento imobiliário da Caixa Econômica Federal. O objetivo principal é simular amortizações extras e comparar cenários para descobrir o que vale mais a pena financeiramente: se é amortizar imediatamente (reduzindo prazo/parcela), investir o dinheiro para amortizar um montante maior depois, ou utilizar o saldo do FGTS de forma periódica ou para quitação total.
+
+![Comparação de cenários de amortização com e sem aporte extra e FGTS](docs/img/workflow.gif)
 
 Ele oferece uma simulação realista de financiamentos no padrão **CAIXA / SFH**, com suporte a PRICE e SAC, seguros obrigatórios (MIP/DFI), TR, aportes extraordinários e exportação de tabela de evolução.
 
