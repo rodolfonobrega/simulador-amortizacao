@@ -1,241 +1,195 @@
-# 🏦 Simulador de Amortização Antecipada (CAIXA / SFH)
+# Simulador de Amortização Antecipada (CAIXA / SFH)
 
 ![Simulador de Amortização Antecipada](docs/img/hero.png)
 
-Este é um simulador que desenvolvi para analisar e decidir qual é a melhor estratégia financeira para o meu financiamento imobiliário da Caixa Econômica Federal. O objetivo principal é simular amortizações extras e comparar cenários para descobrir o que vale mais a pena financeiramente: se é amortizar imediatamente (reduzindo prazo/parcela), investir o dinheiro para amortizar um montante maior depois, ou utilizar o saldo do FGTS de forma periódica ou para quitação total.
+Simulador feito para comparar cenários de financiamento imobiliário no padrão **CAIXA / SFH** e responder a pergunta que mais pesa no bolso ao longo de décadas: compensa amortizar agora, reduzir prazo ou parcela, usar o FGTS ou deixar o dinheiro rendendo para abater um valor maior depois?
+
+Ele calcula **PRICE** e **SAC**, aplica **TR**, tarifa administrativa e seguros obrigatórios (**MIP** e **DFI**), aceita aportes recorrentes e pontuais, simula uso do **FGTS** e exporta a evolução mensal em CSV.
 
 ![Comparação de cenários de amortização com e sem aporte extra e FGTS](docs/img/workflow.gif)
 
-Ele oferece uma simulação realista de financiamentos no padrão **CAIXA / SFH**, com suporte a PRICE e SAC, seguros obrigatórios (MIP/DFI), TR, aportes extraordinários e exportação de tabela de evolução.
-
 ---
 
-## 🚀 Como rodar
+## Como rodar
 
-### Localmente (NPM)
+### Local (Node/NPM)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Acesse `http://localhost:5173` (ou a porta gerada no terminal).
+Abra `http://localhost:5173` (ou a porta exibida no terminal).
 
-### Com Docker
+Para rodar os testes do motor de cálculo:
 
-Certifique-se de ter o Docker instalado na sua máquina e execute o comando:
+```bash
+npm test
+```
+
+### Docker
 
 ```bash
 docker compose up -d --build
 ```
 
-Acesse `http://localhost:8080` no seu navegador.
+Abra `http://localhost:8080`.
 
 ---
 
-## 📋 Campos de Entrada
+## Campos de entrada
 
-### Parâmetros do Financiamento
-
-| Campo | O que é | Exemplo |
+| Campo | O que representa | Exemplo |
 |---|---|---|
-| **Valor Financiado** | O saldo devedor inicial — o quanto você está tomando emprestado do banco. Não é o preço do imóvel. | R$ 300.000 |
-| **Prazo (meses)** | Duração total do contrato em meses. Máximo SFH: 420 meses (35 anos). | 420 |
-| **Taxa de Juros** | Taxa nominal do contrato, pode ser anual (a.a.) ou mensal (a.m.). O simulador converte automaticamente. | 9,5% a.a. |
-| **Sistema** | Sistema de amortização (veja seção abaixo). | PRICE ou SAC |
-| **TR Estimada (% a.m.)** | Taxa Referencial mensal estimada. Corrija o saldo devedor mensalmente. Historicamente próxima de 0%. | 0 |
-| **Valor do Imóvel (Avaliação)** | Valor de avaliação do imóvel pelo banco. Usado para calcular ITBI, cartório e o seguro DFI. | R$ 400.000 |
-| **Tarifa Admin. Mensal** | Taxa administrativa cobrada pela CAIXA sobre cada parcela. Valor fixo em reais. | R$ 25,00 |
-| **Incluir Seguros (MIP/DFI)** | Ativa o cálculo dos seguros obrigatórios SFH. | ✓ |
-| **Idade do Comprador** | Idade do comprador principal. Afeta diretamente a alíquota do seguro de vida (MIP). Quanto mais velho, mais caro. | 35 anos |
+| **Valor Financiado** | Saldo devedor inicial emprestado pelo banco. Não é o preço do imóvel. | R$ 300.000 |
+| **Prazo (meses)** | Duração do contrato. Limite do SFH: 420 meses (35 anos). | 420 |
+| **Taxa de Juros** | Taxa anual (`a.a.`) ou mensal (`a.m.`). O simulador converte automaticamente. | 9,5% a.a. |
+| **Sistema** | Modelo de amortização do contrato. | PRICE ou SAC |
+| **TR Estimada (% a.m.)** | Taxa Referencial mensal usada para corrigir o saldo devedor. Historicamente próxima de 0%. | 0 |
+| **Valor do Imóvel (Avaliação)** | Valor avaliado pelo banco. Base de cálculo do seguro DFI, ITBI e cartório. | R$ 400.000 |
+| **Tarifa Admin. Mensal** | Taxa fixa mensal cobrada pela CAIXA em cada parcela. | R$ 25,00 |
+| **Incluir Seguros (MIP/DFI)** | Liga ou desliga os seguros obrigatórios do SFH. | Ativo |
+| **Idade do Comprador** | Define a alíquota do seguro MIP. Quanto maior a idade, maior o custo mensal. | 35 anos |
 
 ---
 
-## 📐 Sistemas de Amortização
+## PRICE vs SAC
 
-### PRICE (Tabela Price / Sistema Francês)
-- Parcela **constante** durante todo o contrato (antes de correções pela TR).
-- No início, a parcela é composta majoritariamente de **juros**. Com o tempo, a amortização aumenta.
-- Por isso, **aportes extras têm impacto muito maior no final do contrato** — cada real amortizado antecipadamente elimina parcelas que ainda carregariam muito juros.
-- Fórmula da parcela:
-
-$$PMT = SD \cdot \frac{i \cdot (1+i)^n}{(1+i)^n - 1}$$
-
-Onde `SD` = saldo devedor, `i` = taxa mensal, `n` = prazo restante.
+### PRICE (Sistema Francês)
+A parcela fica **constante** (antes de correções pela TR). No começo, quase tudo que você paga é juros; a amortização do principal só ganha força mais tarde. Por causa disso, um aporte extra feito cedo costuma cortar muito mais parcelas do fim do contrato.
 
 ### SAC (Sistema de Amortização Constante)
-- A **amortização** (abatimento do principal) é constante todos os meses.
-- Os juros diminuem a cada parcela conforme o saldo cai, então a parcela começa mais cara e vai ficando mais barata.
-- Parcelas extras eliminam menos meses que na PRICE (matematicamente), mas o custo total de juros é menor do início.
+A **amortização** é igual todos os meses. Como os juros incidem sobre um saldo que cai o tempo inteiro, a parcela começa mais alta e vai baixando. No total, você paga menos juros desde o início, mas cada aporte extra costuma eliminar menos meses do que na PRICE.
 
-### Quando usar cada um?
 | | PRICE | SAC |
 |---|---|---|
 | Parcela inicial | Menor | Maior |
-| Parcela no final | Igual à inicial | Bem menor |
-| Custo total de juros | Maior | Menor |
-| Impacto de aportes extras | **Muito maior** | Menor |
-| Recomendado para | Quem vai fazer aportes extras | Quem não vai amortizar antecipadamente |
+| Parcela final | Igual à inicial | Bem menor |
+| Total de juros | Maior | Menor |
+| Efeito de aportes extras | Mais forte | Menor |
+| Faz mais sentido para | Quem planeja amortizar com frequência | Quem prefere pagar menos juros sem contar com aportes |
 
 ---
 
-## 🔐 Seguros Obrigatórios (SFH)
+## Seguros obrigatórios (SFH)
 
-### MIP — Morte e Invalidez Permanente (Seguro de Vida)
-- Cobre o saldo devedor em caso de morte ou invalidez do comprador.
-- Alíquota varia com a **idade** e é aplicada sobre o **saldo devedor** mensal.
-- A alíquota cresce conforme o comprador envelhece ao longo do contrato.
-- Referência de alíquota inicial (CAIXA): ~0,0150% a.m. para 35 anos.
-
-### DFI — Danos Físicos do Imóvel (Seguro do Imóvel)
-- Cobre danos estruturais ao imóvel (incêndio, desabamento etc.).
-- Alíquota fixa: **0,0050% a.m.** sobre o valor de avaliação do imóvel.
+- **MIP (Morte e Invalidez Permanente):** cobre o saldo devedor em caso de morte ou invalidez. A alíquota cresce com a idade e incide sobre o saldo devedor do mês (referência inicial CAIXA: ~0,0150% a.m. aos 35 anos).
+- **DFI (Danos Físicos do Imóvel):** cobre problemas estruturais como incêndio e desabamento. Alíquota fixa de **0,0050% a.m.** sobre o valor de avaliação do imóvel.
 
 ---
 
-## 💰 Custos Iniciais de Aquisição (À Vista)
+## Custos de aquisição (à vista)
 
-Esses custos são pagos no ato da compra e **não entram no financiamento**.
+Estes valores não entram no saldo financiado e são pagos na compra:
 
-| Custo | O que é | Referência |
+| Custo | Descrição | Referência |
 |---|---|---|
-| **ITBI** | Imposto de Transmissão de Bens Imóveis. Municipal, pago ao prefeitura. | ~2% do valor do imóvel |
-| **Registro/Cartório** | Escritura + registro do imóvel em cartório. | ~1% do valor do imóvel |
-| **Vistoria e Engenharia Caixa** | Taxa cobrada pela CAIXA para avaliar o imóvel antes de liberar o crédito. | R$ 3.100 (estimativa) |
+| **ITBI** | Imposto municipal pago à prefeitura na transferência do imóvel. | ~2% do valor do imóvel |
+| **Registro / Cartório** | Escritura e registro em cartório. | ~1% do valor do imóvel |
+| **Vistoria e Engenharia** | Taxa cobrada pela CAIXA para avaliar o imóvel. | R$ 3.100 (estimativa) |
 
-> **Nota:** A CAIXA permite em alguns casos embutir o ITBI e o cartório no financiamento, mas isso aumenta o saldo devedor e gera juros sobre esses valores.
+Em alguns contratos dá para financiar ITBI e cartório, mas o valor entra no saldo devedor e passa a render juros junto com o imóvel.
 
 ---
 
-## ➕ Aportes Extraordinários
+## Aportes extras, FGTS e escolha entre prazo ou parcela
 
-Pagamentos extras além da parcela mensal, aplicados diretamente no saldo devedor.
+Você pode combinar dois tipos de aporte extra:
 
-### Aporte Recorrente Mensal
-Valor fixo adicional pago todo mês junto com a parcela. Reduz o prazo (ou o valor, conforme configurado) de forma consistente.
+- **Aporte recorrente:** valor fixo adicionado todo mês junto com a parcela.
+- **Aporte pontual:** pagamento único em um mês específico (ex.: mês 12), escolhendo entre `Reduzir Prazo` ou `Reduzir Valor`.
 
-### Aporte Pontual
-Aporte único em um mês específico. Configure:
-- **Mês**: em qual parcela o pagamento será feito (ex: mês 12 = 1 ano após o início).
-- **Valor**: quanto você vai pagar a mais.
-- **Tipo**: `Reduzir Prazo` ou `Reduzir Valor`.
+O simulador também traz uma área dedicada ao **FGTS** para avaliar saques periódicos ou uso do saldo na amortização e na quitação do contrato.
 
 ### Reduzir Prazo vs Reduzir Valor
 
 | | Reduzir Prazo | Reduzir Valor |
 |---|---|---|
-| O que acontece | Elimina parcelas do **final** do contrato | Mantém o prazo, reduz o valor de **todas** as parcelas futuras |
-| Economia de juros | **Maior** | Menor |
-| Benefício imediato | Não (parcelas ativas ficam iguais) | Sim (parcelas ficam menores imediatamente) |
-| Recomendado | ✓ Quase sempre | Quem precisa de folga no orçamento mensal |
+| O que muda | Corta parcelas do fim do contrato | Mantém o prazo e diminui as próximas parcelas |
+| Economia de juros | Maior | Menor |
+| Alívio no mês seguinte | Não | Sim |
+| Quando escolher | Quase sempre, se a parcela atual cabe no orçamento | Quando você precisa abrir folga no orçamento mensal |
 
 ---
 
-## 📊 Como Interpretar os Resultados
+## Como ler os resultados
 
-### Resumo Econômico
-- **Prazo Restante Real**: quantos meses ainda restarão com os aportes configurados.
-- **Total de Juros Pagos**: soma de todos os juros pagos durante o contrato.
-- **Economia de R$**: diferença de juros entre o cenário sem aportes e com aportes.
-- **Custo Total do Contrato (CET)**: tudo somado — parcelas, seguros, tarifas e aportes extras.
+### Resumo econômico
+- **Prazo restante real:** quantos meses sobram considerando os aportes.
+- **Total de juros pagos:** soma de juros de todo o contrato.
+- **Economia (R$):** quanto você deixa de pagar de juros em relação ao cenário sem aportes.
+- **Custo total:** soma de parcelas, seguros, tarifas e aportes extras.
 
-### Tabela de Evolução Mensal
-Mostra mês a mês a composição de cada parcela:
+### Tabela de evolução mensal
+Mostra mês a mês a parcela total, amortização, juros, seguros (MIP + DFI), aporte extra e saldo devedor restante.
 
-| Coluna | O que mostra |
-|---|---|
-| Parcela Total | Valor total pago naquele mês (amortização + juros + seguros + tarifa) |
-| Amortização | Quanto do principal foi abatido |
-| Juros | Quanto foi pago de juros (= saldo devedor × taxa mensal) |
-| Seguros (MIP+DFI) | Custo dos seguros obrigatórios |
-| Aporte Extra | Valor de aporte pontual ou recorrente naquele mês |
-| Saldo Devedor | Quanto ainda resta a pagar depois daquela parcela |
+### Parcelas eliminadas
+No final da tabela, as parcelas antecipadas aparecem **riscadas**:
 
-### Parcelas Eliminadas (ao final da tabela)
-Aparecem **riscadas** no final da tabela — são parcelas que **não existirão mais** no contrato porque foram antecipadas pelo seu aporte.
+- **Valor riscado:** o que seria pago se não houvesse amortização extra.
+- **Você pagou (VP):** valor presente da parcela na data do aporte — quanto do seu dinheiro quitou aquela parcela.
 
-- **Valor riscado**: o que você *teria* pago se não tivesse amortizado.
-- **Você pagou (VP)**: o **valor presente** dessa parcela na data do aporte. É o quanto do seu aporte foi "gasto" para quitar aquela parcela antecipada.
+O VP é menor que o valor nominal porque antecipar uma parcela futura remove os juros compostos que ainda incidiriam até o vencimento:
 
-> **Por que o VP é menor que o valor nominal?**
-> Porque antecipar uma parcela futura tem um desconto — você paga menos hoje do que pagaria lá na frente, pelo efeito dos juros compostos. A fórmula é:
-> 
-> `VP = Parcela Nominal / (1 + taxa_mensal) ^ meses_de_antecipação`
+`VP = Parcela Nominal / (1 + taxa_mensal) ^ meses_de_antecipação`
 
 ---
 
-## ⚖️ Comparação: Amortizar Hoje vs Investir e Amortizar Depois
+## Amortizar hoje vs investir para amortizar depois
 
-Essa seção responde: **vale mais a pena usar o dinheiro para amortizar agora, ou investir por alguns meses e amortizar depois?**
+Informe o **valor disponível**, a **taxa de rendimento esperada** (ex.: CDI ou Tesouro Direto) e o **tempo de espera** em meses.
 
-Configure:
-- **Valor Disponível**: quanto você tem para usar.
-- **Taxa de Rendimento**: rendimento esperado do investimento (ex: CDI, Tesouro Direto).
-- **Período de Espera**: quantos meses vai investir antes de amortizar.
-
-O simulador calcula para os dois cenários quantas parcelas serão eliminadas e qual gera mais economia de juros, já descontando o IR sobre o investimento.
-
-**Regra geral**: como a taxa de juros do financiamento imobiliário (9,5% a.a.) é alta, amortizar imediatamente costuma ser melhor que investir — a menos que você tenha acesso a investimentos muito rentáveis ou isentos de IR.
+O simulador compara os dois caminhos descontando o IR do investimento e mostra quantas parcelas caem e qual gera maior economia de juros. Em geral, quando a taxa do financiamento é alta (como 9,5% a.a.), amortizar direto costuma ganhar de investimentos comuns sujeitos a IR.
 
 ---
 
-## 📤 Exportar CSV
+## Exportar CSV
 
-Clique no botão **↓ Exportar CSV** no canto direito do painel da tabela.
+Clique em **Exportar CSV** no painel da tabela. O arquivo sai com:
 
-O arquivo gerado:
-- Usa **ponto-e-vírgula** como separador (padrão Excel Brasil).
-- Inclui BOM UTF-8 para que acentos apareçam corretamente.
-- Contém todas as parcelas ativas + parcelas eliminadas com o VP calculado.
-- Nome automático: `simulacao_amortizacao_PRICE_2026-05-31.csv`.
-
----
-
-## 🧮 Referências Matemáticas
-
-### Conversão de Taxa Anual → Mensal
-$$i_{mensal} = (1 + i_{anual})^{1/12} - 1$$
-
-### Fórmula PRICE (PMT)
-$$PMT = SD \cdot \frac{i \cdot (1+i)^n}{(1+i)^n - 1}$$
-
-### Juros do Mês
-$$J = SD_{anterior} \cdot i_{mensal}$$
-
-### Amortização do Mês (PRICE)
-$$A = PMT - J$$
-
-### Amortização do Mês (SAC)
-$$A = \frac{SD_{inicial}}{n_{total}}$$
-
-### Valor Presente de uma Parcela Futura
-$$VP = \frac{PMT_{futuro}}{(1 + i)^{k}}$$
-
-Onde `k` = número de meses entre o aporte e o vencimento original da parcela.
+- Separador por ponto-e-vírgula (padrão Excel no Brasil).
+- Codificação UTF-8 com BOM para preservar acentos.
+- Todas as parcelas ativas e as eliminadas com o respectivo VP.
+- Nome automático no formato `simulacao_amortizacao_PRICE_AAAA-MM-DD.csv`.
 
 ---
 
-## 🏗️ Estrutura do Projeto
+## Fórmulas usadas
 
-```
+- **Taxa anual para mensal:** `i_mensal = (1 + i_anual)^(1/12) - 1`
+- **Parcela PRICE (PMT):** `PMT = SD * [i * (1 + i)^n] / [(1 + i)^n - 1]`
+- **Juros do mês:** `J = SD_anterior * i_mensal`
+- **Amortização PRICE:** `A = PMT - J`
+- **Amortização SAC:** `A = SD_inicial / n_total`
+- **Valor presente de parcela futura:** `VP = PMT_futuro / (1 + i)^k` (com `k` sendo os meses entre o aporte e o vencimento original)
+
+---
+
+## Estrutura do projeto
+
+```text
 src/
-├── App.tsx                    # Interface principal e toda a lógica de UI
+├── App.tsx                         # Ponto de entrada da interface
+├── components/
+│   ├── FGTSSimulator.tsx           # Simulação de uso do FGTS
+│   ├── dashboard/                  # Métricas, resumo, estratégias e tabela
+│   └── layout/                     # Layout, cabeçalho e barra lateral
+├── context/
+│   └── SimulatorContext.tsx        # Estado compartilhado da simulação
 ├── engine/
-│   ├── amortization.ts        # Motor de simulação (PRICE/SAC + TR + seguros)
-│   └── amortization.test.ts   # Testes unitários do motor
+│   ├── amortization.ts             # Motor PRICE/SAC, TR, seguros e aportes
+│   ├── fgts.ts                     # Regras de cálculo com FGTS
+│   ├── investment.ts               # Comparação com investimento + IR
+│   ├── strategyComparison.ts       # Comparação consolidada de estratégias
+│   └── *.test.ts                   # Testes unitários com Vitest
+├── hooks/
+│   └── useSimulatorState.ts        # Gerenciamento de parâmetros
 └── utils/
-    └── formatters.ts          # Formatação de moeda e percentuais
-
-regras_calculo_amortizacao.md  # Documentação técnica das regras de negócio
+    └── formatters.ts               # Formatação de moeda e percentuais
 ```
 
 ---
 
-## ⚠️ Aviso
+## Aviso
 
-Este simulador é uma ferramenta educacional e de planejamento. Os valores reais podem variar conforme:
-- Alterações na TR (usamos estimativa fixa).
-- Reajuste de alíquotas de seguro ao longo do contrato.
-- Condições específicas do contrato com a CAIXA.
-
-Sempre consulte um gerente ou correspondente bancário para valores oficiais.
+Este simulador serve para planejamento e estudo. Os valores cobrados pelo banco podem variar com a evolução da TR, reajustes das alíquotas de seguro e regras específicas do seu contrato. Para valores oficiais, confirme sempre com o gerente ou correspondente bancário.
