@@ -226,6 +226,29 @@ function AppContent() {
                     : 'Informe vencimento e data para cobrar juros diários no aporte.';
                 })()}
               </span>
+              {(() => {
+                const taxa = rawParams.taxaJuros;
+                if (!rawParams.dataSimulacao || !rawParams.diaVencimento || isNaN(taxa) || taxa <= 0) return null;
+                const i = convertInterestRate(taxa, rawParams.taxaJurosTipo, 'AM') / 100;
+                const dias = calcularDiasJurosAporte(rawParams.dataSimulacao, rawParams.diaVencimento, 1);
+                const base = 10000;
+                const porDia = base * i / 30;
+                const hoje = porDia * dias;
+                const esperar = base * i;
+                return (
+                  <div className="info-callout">
+                    <Info size={14} className="info-callout__icon" />
+                    <div>
+                      <strong>Quanto antes amortizar, melhor.</strong>{' '}
+                      Os juros do aporte são só os dias em que o dinheiro ficou devendo desde o último vencimento, não uma multa.
+                      Para cada {formatCurrency(base)}: amortizar hoje custa {formatCurrency(hoje)} ({dias} dia{dias === 1 ? '' : 's'});
+                      esperar passar o próximo vencimento custaria cerca de {formatCurrency(esperar)} (um mês de juros),
+                      ou seja, {formatCurrency(Math.max(0, esperar - hoje))} a mais.
+                      Dentro do mesmo ciclo, cada dia a mais custa {formatCurrency(porDia)}. Estimativa; vale mais para valores que você já tem em mãos.
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="input-group">
                 <label>
