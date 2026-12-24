@@ -183,7 +183,7 @@ function getInitialState(): SimulatorState {
     dataSimulacao: defaultRawParams.dataSimulacao,
   };
 
-  let strategies: StrategyRule[] = (loaded.strategies || []).filter((strategy: StrategyRule) => !strategy.id.startsWith('mock-'));
+  const strategies: StrategyRule[] = (loaded.strategies || []).filter((strategy: StrategyRule) => !strategy.id.startsWith('mock-'));
   const strategyForm: StrategyFormState = {
     activeTab: loaded.strategyForm?.activeTab ?? defaultSimulatorState.strategyForm.activeTab,
     recValor: loaded.strategyForm?.recValor ?? defaultSimulatorState.strategyForm.recValor,
