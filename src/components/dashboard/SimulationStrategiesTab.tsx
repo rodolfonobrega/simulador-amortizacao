@@ -307,7 +307,7 @@ export function SimulationStrategiesTab() {
                     <XAxis dataKey="mes" stroke="var(--text-secondary)" tickFormatter={v => `${v}`} style={{ fontSize: '12px' }} />
                     <YAxis stroke="var(--text-secondary)" tickFormatter={v => `R$ ${(v / 1000).toFixed(0)}k`} style={{ fontSize: '12px' }} />
                     <Tooltip
-                      formatter={(value: any) => [formatCurrency(Number(value)), '']}
+                      formatter={(value) => [formatCurrency(Number(value)), '']}
                       contentStyle={{ backgroundColor: 'var(--panel-bg)', borderColor: 'var(--panel-border)', color: 'var(--text-primary)', fontSize: '12px', borderRadius: '8px' }}
                     />
                     <Line type="monotone" dataKey="Cenário A (Amortizar Hoje) (Dívida)" stroke="#38bdf8" strokeWidth={2} dot={false} name="Amortizar Hoje" />
@@ -355,7 +355,7 @@ export function SimulationStrategiesTab() {
                   {isEditingParams ? (
                     <CurrencyInput
                       value={investimento.valor}
-                      onChange={(v) => setInvestimento((p: any) => ({ ...p, valor: v }))}
+                      onChange={(v) => setInvestimento((p) => ({ ...p, valor: v }))}
                       className="input"
                     />
                   ) : (
@@ -378,7 +378,7 @@ export function SimulationStrategiesTab() {
                       />
                       <select 
                         value={investimento.taxaTipo} 
-                        onChange={e => setInvestimento((p: any) => ({ ...p, taxaTipo: e.target.value as InterestRateType }))} 
+                        onChange={e => setInvestimento((p) => ({ ...p, taxaTipo: e.target.value as InterestRateType }))} 
                         className="input" 
                         style={{ width: '40%', padding: '8px 4px' }}
                       >
